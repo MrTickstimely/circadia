@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Circadia</title>
+<meta name="claude:search" content="Front page for Circadia, a circadian rhythm project. A human body made of iridescent, oil-slick coloured particles over a slow polychromatic dark background comes apart and re-forms as a 24-hour body clock, which reveals five buttons: Light, Meals, Movement, Sleep and Recovery. Particle hero, landing page, body clock dial.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Host+Grotesk:wght@300..600&display=swap">
+<style>
+:root{color-scheme:dark;--navy:#07070f;--ice:#f3eeff;--steel:#c4bce0;--line:#7d74a3;--sun:#ffd9c2}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%}
+body{background:var(--navy);color:var(--ice);font:400 17px/1.5 "Host Grotesk",system-ui,sans-serif;overflow:hidden;overscroll-behavior:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+#wire{pointer-events:none}
+button,a{font:inherit;color:inherit;text-decoration:none}
+:focus-visible{outline:2px solid var(--sun);outline-offset:4px}
+
+.mark{position:fixed;left:clamp(20px,4vw,56px);top:clamp(18px,3.4vh,36px);font-size:22px;font-weight:500;letter-spacing:-.02em}
+
+/* the two states of the page: .is-body and .is-clock on <body> */
+.intro,.clock{transition:opacity .5s,visibility .5s}
+body:not(.is-body) .intro,body:not(.is-clock) .clock{opacity:0;visibility:hidden}
+
+.intro{position:fixed;left:clamp(20px,4vw,56px);bottom:clamp(28px,7vh,72px);width:min(25rem,calc(100vw - 40px))}
+h1{font-size:clamp(42px,5.4vw,80px);line-height:.98;font-weight:300;letter-spacing:-.045em;text-wrap:balance}
+.intro p{margin:20px 0 28px;color:#dcd5f0;max-width:22rem}
+.go{min-height:52px;padding:0 26px;border:0;background:var(--ice);color:var(--navy);font-weight:500;cursor:pointer;transition:background .2s}
+.go:hover{background:var(--sun)}
+
+#time,#say{position:fixed;left:var(--cx);text-align:center;transform:translate(-50%,-50%);pointer-events:none}
+#time{top:calc(var(--cy) - var(--R)*.12);font-size:calc(var(--R)*.25);font-weight:300;letter-spacing:-.05em;line-height:1;font-variant-numeric:tabular-nums}
+#say{top:calc(var(--cy) + var(--R)*.055);transform:translate(-50%,0);width:calc(var(--R)*.72);font-size:clamp(14px,calc(var(--R)*.052),18px);line-height:1.35;color:#dcd5f0;text-wrap:balance}
+.note{position:fixed;right:clamp(20px,4vw,56px);bottom:clamp(24px,4vh,40px);width:15.5rem;font-size:14px;line-height:1.45;color:var(--steel)}
+.back{position:fixed;left:clamp(20px,4vw,56px);bottom:clamp(24px,4vh,40px);min-height:44px;padding:0;border:0;background:none;color:var(--steel);text-decoration:underline;text-underline-offset:5px;text-decoration-color:var(--line);cursor:pointer}
+.back:hover{color:var(--ice)}
+
+/* organ names on the body */
+.organ{position:fixed;left:0;top:0;font-size:14px;color:var(--steel);pointer-events:none;white-space:nowrap;opacity:0;will-change:transform}
+
+/* the buttons that the trackers become */
+nav a{position:fixed;display:block;min-width:112px;padding:9px 18px 10px;line-height:1.2;
+  background:
+    linear-gradient(var(--steel) 0 0) 0 0/11px 1px,linear-gradient(var(--steel) 0 0) 0 0/1px 11px,
+    linear-gradient(var(--steel) 0 0) 100% 0/11px 1px,linear-gradient(var(--steel) 0 0) 100% 0/1px 11px,
+    linear-gradient(var(--steel) 0 0) 0 100%/11px 1px,linear-gradient(var(--steel) 0 0) 0 100%/1px 11px,
+    linear-gradient(var(--steel) 0 0) 100% 100%/11px 1px,linear-gradient(var(--steel) 0 0) 100% 100%/1px 11px,#15122ad9;
+  background-repeat:no-repeat;opacity:0;visibility:hidden;scale:.92;
+  transition:opacity .2s,scale .2s,visibility .2s,color .15s,background-color .15s}
+nav b{display:block;font-size:20px;font-weight:500;letter-spacing:-.02em}
+nav span{font-size:14px;color:var(--steel);font-variant-numeric:tabular-nums}
+.is-clock nav a{opacity:1;visibility:visible;scale:1;transition:opacity .5s var(--d),scale .5s var(--d),visibility 0s var(--d),color .15s,background-color .15s}
+.is-clock nav a:hover,.is-clock nav a:focus-visible,.is-clock nav a[aria-current]{background-color:var(--ice);color:var(--navy)}
+nav a:hover span,nav a:focus-visible span,nav a[aria-current] span{color:#4b4370}
+
+@media(max-width:760px){
+  .intro{bottom:28px}
+  h1{font-size:clamp(38px,11.5vw,52px)}
+  .intro p{margin:12px 0 20px;font-size:16px}
+  #time{top:var(--cy);font-size:calc(var(--R)*.26)}
+  #say{top:calc(var(--cy) + var(--R)*1.09);width:min(21rem,calc(100vw - 40px));font-size:16px}
+  nav{position:fixed;left:20px;right:20px;bottom:76px;display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  nav a{position:static;transform:none!important;min-width:0;padding:8px 14px 9px}
+  nav a:last-child{grid-column:1/-1}
+  .note{display:none}
+  .back{bottom:20px}
+}
+@media(max-width:1080px),(max-height:680px){.note{display:none}}
+@media(max-height:620px) and (min-width:761px){.intro p{margin:12px 0 18px}h1{font-size:44px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="gl" aria-hidden="true"></canvas>
+<canvas id="wire" aria-hidden="true"></canvas>
+
+<header class="mark">Circadia</header>
+
+<main>
+  <section class="intro">
+    <h1>Your body keeps time</h1>
+    <p>Your brain, heart, gut and muscles each run on a 24-hour clock. Circadia helps you live in step with them.</p>
+    <button class="go" id="go" type="button">Open the clock</button>
+  </section>
+
+  <section class="clock" aria-label="Your 24-hour body clock">
+    <div id="time"></div>
+    <p id="say" aria-live="polite"></p>
+    <p class="note">The ring is widest when your body is warmest, around 7 pm, and narrowest before dawn. Hours are typical for someone who sleeps from 11 to 7.</p>
+    <button class="back" id="back" type="button">Back to the body</button>
+  </section>
+  <nav id="nav" aria-label="Circadia"></nav>
+</main>
+
+<script src="body.js"></script>
+<script>
+{
+/* ───────── Edit these ─────────
+   One entry per button. href: the page it opens. hour: where it sits on the clock.
+   organ / at: the tracker on the body that turns into this button. */
+const PAGES = [
+  {label:'Light',    href:'#light',    hour:7,  organ:'Eyes',   at:[ .035,.872,.10], say:'Morning light sets your brain’s clock for the day.'},
+  {label:'Meals',    href:'#meals',    hour:13, organ:'Gut',    at:[ .00, .24, .06], say:'Meal times set the clocks in your gut and liver.'},
+  {label:'Movement', href:'#movement', hour:17, organ:'Muscle', at:[ .13,-.20, .06], say:'Muscle strength tends to peak late in the afternoon.'},
+  {label:'Sleep',    href:'#sleep',    hour:23, organ:'Brain',  at:[ .00, .935,-.02],say:'Melatonin starts to rise about two hours before bedtime.'},
+  {label:'Recovery', href:'#recovery', hour:3,  organ:'Heart',  at:[ .03, .50, .04], say:'Your heart rate and blood pressure drop while you sleep.'},
+];
+const HUB = 3;               // the brain: the master clock that the others follow
+const AUTO_OPEN = 0;         // seconds before the body opens by itself; 0 = wait for the visitor
+const OPEN_TIME = 3.6;       // seconds for the particles to travel from body to clock
+const COUNT = innerWidth < 760 ? 75000 : 200000;
+
+const NOW = [                // the line shown for the visitor's current hour
+  [3,'You are in the deepest hours of the night. Your heart is slow and steady.'],[6,'Your body is close to its coolest point of the day.'],
+  [9,'Cortisol is high. It is helping you wake up.'],[12,'You are getting more alert by the hour.'],
+  [15,'Feeling a little sleepy after midday is normal.'],[18,'Strength and reaction time tend to peak around now.'],
+  [21,'Your body is close to its warmest point of the day.'],[24,'Melatonin is rising. Dim the lights.']];
+
+const $=id=>document.getElementById(id), root=document.body, TAU=Math.PI*2;
+const calm=matchMedia('(prefers-reduced-motion:reduce)');
+const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)), mix=(a,b,t)=>a+(b-a)*t, ease=t=>t*t*t*(t*(t*6-15)+10);
+const angle=h=>(h-12)/24*TAU;                       // noon at the top, midnight at the bottom
+const warmth=h=>{h=(h%24+24)%24;                    // core temperature: low 04:30, high 19:00
+  const t=h>=4.5&&h<19?(h-4.5)/14.5:1-((h-19+24)%24)/9.5; return .5-.5*Math.cos(Math.PI*t)};
+const R0=.60, outer=h=>R0+.12+.25*warmth(h);
+
+/* ───────── Buttons and organ names ───────── */
+$('nav').innerHTML=PAGES.map((p,i)=>`<a href="${p.href}" style="--d:${i*90}ms"><b>${p.label}</b><span>${String(p.hour).padStart(2,'0')}:00</span></a>`).join('');
+const links=[...$('nav').children];
+const organs=PAGES.map(p=>{const e=document.createElement('div');e.className='organ';e.textContent=p.organ;e.setAttribute('aria-hidden','true');root.append(e);return e});
+let hot=-1, pinned=-1;
+function speak(){
+  const d=new Date(), i=hot>=0?hot:pinned, h=d.getHours();
+  const t=i>=0?String(PAGES[i].hour).padStart(2,'0')+':00':String(h).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
+  const s=i>=0?PAGES[i].say:NOW.find(n=>h<n[0])[1];
+  if($('time').textContent!==t)$('time').textContent=t;
+  if($('say').textContent!==s)$('say').textContent=s;
+}
+links.forEach((a,i)=>{
+  a.onpointerenter=a.onfocus=()=>{hot=i;speak()};
+  a.onpointerleave=a.onblur=()=>{hot=-1;speak()};
+  a.onclick=()=>{pinned=i;links.forEach((l,j)=>j===i?l.setAttribute('aria-current','true'):l.removeAttribute('aria-current'));speak()};
+});
+speak(); setInterval(speak,5000);
+
+/* ───────── Particles: a spot on the body and a spot on the clock for each ───────── */
+function decode(b64,T){const s=atob(b64),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return new T(u.buffer)}
+function particles(n){
+  const V=decode(CIRCADIA_BODY.v,Int16Array),I=decode(CIRCADIA_BODY.i,Uint16Array),nt=I.length/3;
+  const P=Float32Array.from(V,x=>x/30000),N=new Float32Array(P.length),cum=new Float32Array(nt);let sum=0;
+  for(let t=0;t<nt;t++){
+    const a=I[t*3]*3,b=I[t*3+1]*3,c=I[t*3+2]*3;
+    const ux=P[b]-P[a],uy=P[b+1]-P[a+1],uz=P[b+2]-P[a+2],vx=P[c]-P[a],vy=P[c+1]-P[a+1],vz=P[c+2]-P[a+2];
+    const nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;
+    for(const k of[a,b,c]){N[k]+=nx;N[k+1]+=ny;N[k+2]+=nz}
+    const y=P[a+1];                                   // extra detail in the face
+    sum+=Math.hypot(nx,ny,nz)*(y>.68?2.6:1);cum[t]=sum;
+  }
+  const rnd=Math.random,g=()=>(rnd()+rnd()+rnd()-1.5)/1.5,S=12,D=new Float32Array(n*S);
+  for(let i=0;i<n;i++){
+    const r=rnd()*sum;let lo=0,hi=nt-1;while(lo<hi){const m=lo+hi>>1;cum[m]<r?lo=m+1:hi=m}
+    let u=rnd(),v=rnd();if(u+v>1){u=1-u;v=1-v}const w=1-u-v,a=I[lo*3]*3,b=I[lo*3+1]*3,c=I[lo*3+2]*3,o=i*S;
+    for(let k=0;k<3;k++){D[o+k]=P[a+k]*w+P[b+k]*u+P[c+k]*v;D[o+3+k]=N[a+k]*w+N[b+k]*u+N[c+k]*v}
+    const L=Math.hypot(D[o+3],D[o+4],D[o+5])||1;D[o+3]/=L;D[o+4]/=L;D[o+5]/=L;
+    let h=rnd()*24,rad,z,q=rnd();
+    if(q<.86){const k=Math.floor(rnd()*19)/18;rad=R0+(outer(h)-R0)*k+g()*.0035;z=.16*Math.sin(k*Math.PI)*Math.sin(angle(h)*3+k*2)+g()*.006}  // contour lines
+    else if(q<.92){h=Math.floor(rnd()*24)+g()*.012;const major=Math.round(h)%6===0;rad=.565-rnd()*(major?.05:.025);z=0}                     // hour ticks
+    else{rad=R0+Math.abs(g())*1.1;z=g()*.7}                                                                                             // stray dust
+    const A=angle(h);D[o+6]=Math.sin(A)*rad;D[o+7]=Math.cos(A)*rad;D[o+8]=z;D[o+9]=(h+24)%24;D[o+10]=rnd();D[o+11]=rnd();
+  }
+  return D;
+}
+
+/* ───────── WebGL ───────── */
+// The palette, a loop of six soft colours. Everything polychromatic on the page uses it.
+const FILM=`vec3 film(float t){
+  t=fract(t)*6.;float f=smoothstep(0.,1.,fract(t));
+  vec3 a=vec3(1.,.64,.48),b=vec3(.96,.44,.68),c=vec3(.60,.42,.96),d=vec3(.34,.56,1.),e=vec3(.40,.86,.92),g=vec3(.98,.84,.64);   // peach, rose, violet, blue, aqua, champagne
+  return t<1.?mix(a,b,f):t<2.?mix(b,c,f):t<3.?mix(c,d,f):t<4.?mix(d,e,f):t<5.?mix(e,g,f):mix(g,a,f);}`;
+const VS=FILM+`
+attribute vec3 aBody,aNorm,aRing;attribute vec3 aSeed;
+uniform float uT,uGather,uMorph,uDpr,uFade,uSel,uSelAmt,uSplash,uPush;
+uniform vec2 uRes,uOff,uRot,uCur,uCur2;uniform float uScale;
+varying vec4 vCol;
+vec3 flow(vec3 p){return vec3(sin(p.y*2.7+uT*.31)+sin(p.z*4.1-uT*.23),sin(p.z*3.1+uT*.27)+sin(p.x*3.7+uT*.19),sin(p.x*2.9-uT*.29)+sin(p.y*4.3+uT*.21))*.5;}
+float ease(float t){return t*t*t*(t*(t*6.-15.)+10.);}
+mat3 turn(vec2 r){float a=cos(r.x),b=sin(r.x),c=cos(r.y),d=sin(r.y);return mat3(a,b*d,-b*c, 0.,c,d, b,-a*d,a*c);}
+void main(){
+  float hour=aSeed.x,s1=aSeed.y,s2=aSeed.z;
+  vec3 ball=normalize(vec3(s1-.5,s2-.5,fract(s1*91.7+s2*37.3)-.5)+.001);
+  // arrive: a loose cloud settles into the body
+  float g=ease(clamp(uGather*1.7-s1*.7,0.,1.));
+  vec3 body=mix(ball*vec3(1.5,1.3,1.)*(.5+s2)+flow(ball*2.)*.3,aBody,g);
+  body+=flow(aBody*2.3+s1)*.002+aNorm*(s2*s2*s2*.006);
+  // leave: head first, sweeping round into the clock
+  float wait=.55*(.5-.5*aBody.y)+.45*s1;
+  float m=ease(clamp(uMorph*1.75-wait*.75,0.,1.)),air=sin(m*3.14159);
+  vec3 ring=aRing;
+  float dh=abs(hour-uSel);dh=min(dh,24.-dh);
+  float sel=uSelAmt*exp(-dh*dh*1.1)*m;
+  ring.xy*=1.+sel*.07*s1; ring+=flow(aRing*3.+s2)*.004;
+  vec3 p=mix(body,ring,m);
+  float sw=air*(1.3+s2*1.5);p.xz=mat2(cos(sw),-sin(sw),sin(sw),cos(sw))*p.xz;
+  p+=(flow(p*1.6+ball)*.42+ball*.38)*air;
+  mat3 R=turn(uRot);p=R*p;vec3 n=R*aNorm;
+  // the cursor parts the points
+  for(int i=0;i<2;i++){vec2 c=i==0?uCur:uCur2;vec2 d=p.xy-c;float f=exp(-dot(d,d)/uPush)*uSplash*(i==0?1.:.7);
+    p.xy+=(d/(length(d)+.03))*f*.13*(.3+s1);p.z+=f*(s2-.3)*.4;}
+  float k=1./(1.-p.z*.22);
+  vec2 q=uOff+p.xy*uScale*k*2./uRes;
+  gl_Position=vec4(q,0.,1.);
+  // light on the body: bright edges, a soft key light, slow glassy bands
+  float rim=pow(1.-abs(n.z),1.7),front=smoothstep(-.12,.2,n.z);
+  rim*=1.-.85*exp(-pow(aBody.x/.06,2.)-pow((aBody.y+.03)/.07,2.));   // keep the figure a plain mannequin
+  float key=pow(max(dot(n,normalize(vec3(-.55,.65,.55))),0.),2.5);
+  // iridescence: the colour depends on the angle to the eye, so it slides as the body turns
+  vec3 q3=aBody*vec3(5.,3.4,5.);q3+=flow(q3*.55)*1.1;q3+=flow(q3.yzx*.9)*.6;
+  float fold=sin(q3.x*1.5+q3.y*1.3+n.x*3.)+.5*sin(q3.y*2.6-q3.z*2.+n.y*3.);
+  float crease=smoothstep(-1.,.6,sin(q3.y*2.3-q3.x*1.6+n.y*3.));
+  float gloss=pow(.5+.5*sin(q3.x*2.-q3.y*1.7+n.y*5.),5.);
+  float th=uT*.018+.30*aBody.y+.45*(1.-abs(n.z))+.17*fold+.18*n.x;
+  float glow=mix(1.,min(.20+.46*crease+.34*rim+.24*key+.38*gloss,1.12),g);   // brightness of the surface
+  float lit=mix(.5,front*.78,g);                                               // how solid it is
+  float air2=max(air,1.-g);
+  vec3 ice=mix(film(th),vec3(1.),clamp(gloss*.28+rim*.12,0.,.4));
+  vec3 hr=film(.92+(hour-12.)/24.+.05*sin(length(aRing.xy)*30.+uT*.3));   // gold at noon, violet at dusk, blue at midnight
+  float far=smoothstep(1.15,.9,length(aRing.xy));
+  float ringLit=mix(.35,.75,far)*(.55+.9*s2)*(1.+sel*.9);
+  float a=mix(mix(lit,.42,air2*.7),ringLit,m*m);
+  float px=mix(1.7,1.15,m)*(.75+.8*s2*s2)*k*uDpr*(1.+sel*.35);
+  a=min(a*uFade,1.)*min(1.,px*px);px=max(px,1.);
+  gl_PointSize=px;vCol=vec4(mix(ice*mix(glow,1.,air2*.6),hr*1.08,m)*a,a);
+}`;
+const BG=`precision highp float;uniform vec2 uRes,uC;uniform float uT;`+FILM+`
+void main(){
+  vec2 uv=gl_FragCoord.xy/uRes,p=(uv-.5)*vec2(uRes.x/uRes.y,1.)*1.7;
+  for(int i=1;i<5;i++){float k=float(i);p+=.5/k*sin(k*1.1*p.yx+uT*.05*vec2(1.,-.8)+k*1.7);}
+  float veil=.5+.5*sin(p.x*1.4+p.y*1.1);veil*=veil;
+  float thread=pow(.5+.5*sin(p.x*2.2-p.y*1.6),4.);
+  float d=length((uv-uC)*vec2(uRes.x/uRes.y,1.));
+  vec3 c=film(p.x*.20+p.y*.15+.12+uT*.008)*(.055+.20*veil+.08*thread)*mix(.34,1.,smoothstep(.10,.80,d));
+  c+=vec3(.020,.018,.038)+(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-.5)*.022;
+  gl_FragColor=vec4(c,1.);
+}`;
+const FS=`precision mediump float;varying vec4 vCol;void main(){gl_FragColor=vCol;}`;
+const cv=$('gl'),gl=cv.getContext('webgl',{alpha:false,antialias:false,powerPreference:'high-performance'});
+let U={},B={},pr,bg,ptBuf,bgBuf,count=COUNT,ready=false;
+function initGL(){
+  if(!gl||!window.CIRCADIA_BODY)return;
+  const build=(vs,fs,first)=>{const pr=gl.createProgram();
+    for(const[t,c]of[[gl.VERTEX_SHADER,vs],[gl.FRAGMENT_SHADER,fs]]){
+      const sh=gl.createShader(t);gl.shaderSource(sh,c);gl.compileShader(sh);
+      if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS)&&!gl.isContextLost())throw Error(gl.getShaderInfoLog(sh));gl.attachShader(pr,sh)}
+    first.forEach((n,i)=>gl.bindAttribLocation(pr,i,n));gl.linkProgram(pr);return pr};
+  bg=build('attribute vec2 aP;void main(){gl_Position=vec4(aP,0.,1.);}',BG,['aP']);
+  bgBuf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,bgBuf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
+  B={};for(const n of['uRes','uC','uT'])B[n]=gl.getUniformLocation(bg,n);
+  pr=build(VS,FS,['aBody','aNorm','aRing','aSeed']);
+  ptBuf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,ptBuf);gl.bufferData(gl.ARRAY_BUFFER,data,gl.STATIC_DRAW);
+  U={};for(const n of['uT','uGather','uMorph','uDpr','uFade','uSel','uSelAmt','uSplash','uPush','uRes','uOff','uRot','uCur','uCur2','uScale'])U[n]=gl.getUniformLocation(pr,n);
+  gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);ready=true;
+}
+const data=gl&&window.CIRCADIA_BODY?particles(COUNT):null;
+initGL();
+cv.addEventListener('webglcontextlost',e=>{e.preventDefault();ready=false});
+cv.addEventListener('webglcontextrestored',initGL);
+
+/* ───────── Layout ───────── */
+const wire=$('wire'),cx=wire.getContext('2d');
+let W,H,dpr,small,L={};
+function layout(){
+  W=innerWidth;H=innerHeight;dpr=Math.min(devicePixelRatio||1,2);small=W<=760;
+  for(const c of[cv,wire]){c.width=W*dpr;c.height=H*dpr}
+  if(gl)gl.viewport(0,0,cv.width,cv.height);
+  const below=small?$('nav').offsetHeight+76+78:0, top=small?64:0;
+  const R=small?Math.min(W*.44,(H-below-top)*.5):Math.min(W*.27,H*.365);
+  const intro=document.querySelector('.intro').offsetHeight;
+  L=small?{bs:(H-intro-28-108)/2.04,bx:W*.5,by:84+(H-intro-28-108)/2, cs:R,cx:W*.5,cy:top+R}
+         :{bs:H*.60,bx:W*.62,by:H*.68, cs:R,cx:W*.5,cy:H*.505};
+  const st=root.style;st.setProperty('--cx',L.cx+'px');st.setProperty('--cy',L.cy+'px');st.setProperty('--R',R+'px');
+  PAGES.forEach((p,i)=>{const a=angle(p.hour),s=Math.sin(a),c=Math.cos(a),r=outer(p.hour)*R+36;
+    links[i].style.cssText=`--d:${i*90}ms;left:${L.cx+s*r}px;top:${L.cy-c*r}px;transform:translate(calc(-50% + ${s*50}%),calc(-50% - ${c*50}%))`});
+}
+new ResizeObserver(layout).observe(document.documentElement);layout();document.fonts?.ready.then(layout);
+
+/* ───────── Opening and closing ───────── */
+let goal=0,morph=0,gather=0,t0=performance.now();
+function open(v){goal=v;if(!v){hot=pinned=-1;links.forEach(l=>l.removeAttribute('aria-current'));speak()}}
+$('go').onclick=()=>open(1);$('back').onclick=()=>open(0);
+let moved=0;
+addEventListener('wheel',e=>{moved+=e.deltaY;if(Math.abs(moved)>60){open(moved>0?1:0);moved=0}},{passive:true});
+let ty=null;addEventListener('touchstart',e=>ty=e.touches[0].clientY,{passive:true});
+addEventListener('touchend',e=>{const d=ty-e.changedTouches[0].clientY;if(Math.abs(d)>50)open(d>0?1:0)},{passive:true});
+addEventListener('keydown',e=>{
+  if(e.key==='Escape')open(0);
+  if((e.key===' '&&!e.target.closest('a,button'))||e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();open(e.key==='ArrowUp'?0:e.key==='ArrowDown'?1:1-goal)}
+});
+if(AUTO_OPEN)setTimeout(()=>open(1),AUTO_OPEN*1000);
+
+const cur={x:0,y:0,on:0,a:[9,9],b:[9,9],s:0};
+addEventListener('pointermove',e=>{cur.x=e.clientX;cur.y=e.clientY;cur.on=e.pointerType==='mouse'||e.buttons?1:0});
+document.addEventListener('pointerleave',()=>cur.on=0);addEventListener('pointerup',e=>{if(e.pointerType!=='mouse')cur.on=0});
+
+/* ───────── Every frame ───────── */
+let last=t0,slow=0,frames=0,selH=12,selA=0,yaw=.5,pitch=0,state='';
+function spin(p,y,x){const a=Math.cos(y),b=Math.sin(y),c=Math.cos(x),d=Math.sin(x),X=a*p[0]+b*p[2],Z=-b*p[0]+a*p[2];return[X,c*p[1]-d*Z,d*p[1]+c*Z]}
+function frame(now){
+  const dt=Math.min(.05,(now-last)/1000),raw=now-last;last=now;const t=(now-t0)/1000,still=calm.matches;
+  gather=still?1:clamp(gather+dt/2.8);
+  morph=still?goal:clamp(morph+Math.sign(goal-morph)*dt/OPEN_TIME,0,1);if(Math.abs(goal-morph)<dt/OPEN_TIME)morph=goal;
+  const e=ease(clamp(morph*1.15-.05));
+  // the buttons wait until the particles have left the body and landed
+  const s=morph>.9?'is-clock':morph<.06?'is-body':'';if(s!==state){root.classList.remove('is-clock','is-body');if(s)root.classList.add(s);state=s}
+
+  const S=mix(L.bs,L.cs,e),ox=mix(L.bx,L.cx,e),oy=mix(L.by,L.cy,e);
+  const mx=cur.on?(cur.x/W-.5):0,my=cur.on?(cur.y/H-.5):0;
+  const wantY=mix(.42+(still?0:.38*Math.sin(t*.32))+mx*.5,mx*.28,e),wantX=mix(my*.12,my*.24,e),f=1-Math.exp(-dt*4);
+  yaw+=(wantY-yaw)*(still?1:f);pitch+=(wantX-pitch)*(still?1:f);
+  const c=[(cur.x-ox)/S,(oy-cur.y)/S];
+  if(cur.s<.02&&cur.on){cur.a=[...c];cur.b=[...c]}
+  for(let i=0;i<2;i++){cur.a[i]+=(c[i]-cur.a[i])*(1-Math.exp(-dt*14));cur.b[i]+=(c[i]-cur.b[i])*(1-Math.exp(-dt*3))}
+  cur.s+=((cur.on&&!still?mix(1,.45,e):0)-cur.s)*f;
+  const act=hot>=0?hot:pinned;if(act>=0)selH=PAGES[act].hour;selA+=((act>=0?1:0)-selA)*(1-Math.exp(-dt*7));
+
+  if(ready){
+    // background veils, dimmed behind the figure
+    gl.disable(gl.BLEND);gl.useProgram(bg);gl.bindBuffer(gl.ARRAY_BUFFER,bgBuf);
+    for(let i=1;i<4;i++)gl.disableVertexAttribArray(i);
+    gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);
+    gl.uniform2f(B.uRes,cv.width,cv.height);gl.uniform2f(B.uC,ox/W,1-mix(H*.45,oy,e)/H);gl.uniform1f(B.uT,still?0:t);gl.drawArrays(gl.TRIANGLES,0,3);
+    gl.enable(gl.BLEND);gl.useProgram(pr);gl.bindBuffer(gl.ARRAY_BUFFER,ptBuf);
+    for(let i=0;i<4;i++){gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,3,gl.FLOAT,false,48,i*12)}
+    gl.uniform1f(U.uT,still?0:t);gl.uniform1f(U.uGather,gather);gl.uniform1f(U.uMorph,morph);gl.uniform1f(U.uDpr,dpr*Math.min(1.5,Math.sqrt(COUNT/count)));
+    gl.uniform1f(U.uFade,clamp(t/.8)*(small?mix(1,.8,e):1));gl.uniform1f(U.uSel,selH);gl.uniform1f(U.uSelAmt,selA);
+    gl.uniform1f(U.uSplash,cur.s);gl.uniform1f(U.uPush,mix(.012,.016,e));
+    gl.uniform2f(U.uRes,W,H);gl.uniform2f(U.uOff,ox/W*2-1,1-oy/H*2);gl.uniform2f(U.uRot,yaw,pitch);
+    gl.uniform2f(U.uCur,...cur.a);gl.uniform2f(U.uCur2,...cur.b);gl.uniform1f(U.uScale,S);
+    gl.drawArrays(gl.POINTS,0,count);
+    if(t>1&&raw<200){frames++;slow+=raw;if(frames===50){if(slow/50>30&&count>30000)count=Math.floor(count*.65);frames=slow=0}}   // ease off on slow machines
+  }
+
+  /* trackers, links and the clock hand */
+  cx.setTransform(dpr,0,0,dpr,0,0);cx.clearRect(0,0,W,H);cx.lineWidth=1;
+  const inn=clamp(gather*4-3),air=Math.sin(e*Math.PI);
+  const put=(p)=>{const q=spin(p,yaw,pitch),k=1/(1-q[2]*.22);return[ox+q[0]*S*k,oy-q[1]*S*k]};
+  const pts=PAGES.map((p,i)=>{const a=angle(p.hour),r=outer(p.hour)+.012,z=[Math.sin(a)*r,Math.cos(a)*r,0];
+    return put([mix(p.at[0],z[0],e)+air*.35*Math.sin(i*2.4+1),mix(p.at[1],z[1],e)+air*.2*Math.cos(i*2.4),mix(p.at[2],0,e)])});
+  cx.strokeStyle=`rgba(206,198,226,${.55*inn*(1-clamp(e*1.6-.6))})`;cx.beginPath();
+  pts.forEach((p,i)=>{if(i!==HUB){cx.moveTo(...pts[HUB]);cx.lineTo(...p)}});cx.stroke();
+  pts.forEach((p,i)=>{
+    const g=i===act?9:7,k=4;cx.strokeStyle=`rgba(243,238,255,${.95*inn})`;cx.beginPath();
+    for(const[x,y]of[[-1,-1],[1,-1],[1,1],[-1,1]]){cx.moveTo(p[0]+x*(g-k),p[1]+y*g);cx.lineTo(p[0]+x*g,p[1]+y*g);cx.lineTo(p[0]+x*g,p[1]+y*(g-k))}cx.stroke();
+    cx.fillStyle=`rgba(255,217,163,${inn})`;cx.fillRect(p[0]-1.5,p[1]-1.5,3,3);
+    const o=organs[i],vis=inn*(1-clamp(morph*8)),lx=L.bx+S*.40,ly=p[1]+(i===HUB?-1:i===0?1:0)*(small?6:3);
+    o.style.opacity=vis;
+    if(vis>0){cx.strokeStyle=`rgba(206,198,226,${.7*vis})`;cx.beginPath();cx.moveTo(p[0]+g+3,p[1]);cx.lineTo(lx-12,p[1]);cx.lineTo(lx,ly);cx.stroke();
+      o.style.transform=`translate(${lx+8}px,${ly}px) translate(0,-50%)`}
+  });
+  const land=clamp((morph-.86)/.14);
+  if(land>0){
+    const d=new Date(),h=d.getHours()+d.getMinutes()/60,a=angle(h),ray=r=>put([Math.sin(a)*r,Math.cos(a)*r,0]);
+    cx.strokeStyle=`rgba(255,255,255,${.95*land})`;cx.lineWidth=2;cx.beginPath();cx.moveTo(...ray(.5));cx.lineTo(...ray(mix(.5,outer(h)+.03,ease(land))));cx.stroke();
+    cx.fillStyle=`rgba(206,198,226,${land})`;cx.font=`400 ${small?13:14}px "Host Grotesk",system-ui,sans-serif`;cx.textAlign='center';cx.textBaseline='middle';
+    if(!small||L.cs>130)for(const n of[0,6,12,18]){const b=angle(n),r=.455;let q=put([Math.sin(b)*r,Math.cos(b)*r,0]);cx.fillText(n,...q)}
+  }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+window.circadia={open,get morph(){return morph}};
+}
+</script>
+</body>
+</html>
