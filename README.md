@@ -1,56 +1,70 @@
 # Circadia
 
-A hackathon project built around the body's circadian cycles.
+A calm site about the body's 24-hour clock, built for a hackathon.
 
-This repo holds the front page. A human body made of particles comes apart and re-forms as a 24-hour clock, which reveals the buttons to the rest of the site.
+A human body made of particles comes apart and re-forms as a clock. Visitors set their own hours, get a plan for today, and see what a late night, a night shift or a long flight would do to them.
 
 ## Run it
 
 There is nothing to install or build. Open `index.html` in a browser.
 
-The page needs WebGL, which current desktop and phone browsers have. It loads its font, Host Grotesk, from Google Fonts and uses the system font when offline.
+The page needs WebGL, which current desktop and phone browsers have. Two things need the internet: the font (Google Fonts) and the daylight forecast (Open-Meteo). Without them the page uses a system font and a clear-sky estimate.
+
+## Pages
+
+| Page | What it does |
+| --- | --- |
+| `#` | The body. Move the slider to see it by day and by night |
+| `#clock` | Your clock. Drag the ring to move through the day |
+| `#today` | A timed plan: light, coffee, movement, dinner, bed |
+| `#what-if` | Simulates two weeks of a new routine, organ by organ |
+| `#hours` | Your sleep times, city, evening light and Apple Watch data |
+| `#light` `#meals` `#movement` `#sleep` `#recovery` | One page per organ, with charts. Recovery includes guided breathing |
 
 ## Files
 
 | File | What it is |
 | --- | --- |
-| `index.html` | The whole page: markup, styles, shaders and script |
+| `index.html`, `style.css` | Pages, text and styling |
+| `app.js` | The visitor's hours, the views and what each one says |
+| `model.js` | The body clock simulation, sunrise and sunset |
+| `scene.js` | The particle body, the ring and all the animation |
+| `charts.js` | The small 24-hour charts |
+| `health.js` | Reads an Apple Health export in the browser |
+| `cities.js` | The list of cities |
 | `body.js` | The 3D body mesh, stored as text |
+| `people.js` | Averages from the MMASH study. Empty until you add them (below) |
+| `tools/build_people.py` | Makes `people.js` from the MMASH download |
 
-## Change it
+## Add real data from 22 people
 
-These are in the script in `index.html`:
+The Meals, Movement and Recovery pages can show averages from [MMASH](https://physionet.org/content/mmash/), a study that recorded 22 healthy people for a day.
 
-| Name | What it controls |
-| --- | --- |
-| `PAGES` | The buttons: label, link, hour on the clock, organ and the line of text |
-| `NOW` | The line shown for the visitor's current hour |
-| `AUTO_OPEN` | Seconds before the body opens by itself. `0` waits for the visitor |
-| `OPEN_TIME` | Seconds the particles take to travel from body to clock |
-| `COUNT` | Number of particles on phones and on larger screens |
-| `FILM` | The six colours used by the body, background and clock |
+1. Download `MMASH.zip` from [PhysioNet](https://physionet.org/content/mmash/).
+2. Run `python tools/build_people.py path/to/MMASH.zip`.
+3. Reload the page, then commit the new `people.js`.
 
-The button links (`#light`, `#meals` and so on) are placeholders. Point each `href` in `PAGES` at a real page once it exists.
+MMASH is shared under the Open Database License 1.0, so keep the credit line in `people.js`.
 
-## Controls
+## How the clock works
 
-| Action | Result |
-| --- | --- |
-| Open the clock, scroll down, swipe up or `↓` | Body becomes the clock |
-| Back to the body, scroll up, swipe down, `↑` or `Esc` | Clock becomes the body |
-| `Space` | Switch between the two |
+`model.js` runs the model from Forger, Jewett and Kronauer (1999), which turns light into the timing of the brain's clock. It uses the same equations and constants as the Python package [`circadian`](https://arcascope.github.io/circadian). On three test schedules the two agree to within five minutes.
 
-## Work on it together
+What is measured, modelled or illustrated:
 
-```bash
-git switch -c your-feature
-git add .
-git commit -m "Describe your change"
-git push -u origin your-feature
-```
+- **Modelled:** when body temperature is lowest, when melatonin starts to rise, and how both shift with light
+- **Standard shape:** the curve of body temperature between its low and high points
+- **Assumed:** 250 lux indoors by day, half an hour outside after waking, and the evening light the visitor picks
+- **Illustrated:** how fast the eyes, heart, gut and muscles catch up with the brain. The order of events follows published research, but the speeds are not measurements
 
-Then open a pull request on GitHub.
+Circadia is not medical advice.
+
+## Privacy
+
+Sleep times and watch averages are kept in the visitor's own browser. The Apple Health file is read on the device and never uploaded. The only thing sent anywhere is the chosen city's location, to Open-Meteo for the daylight forecast.
 
 ## Credits
 
-The body mesh is adapted from the [MakeHuman](https://github.com/makehumancommunity/makehuman) base mesh, released under CC0.
+- Body mesh adapted from the [MakeHuman](https://github.com/makehumancommunity/makehuman) base mesh, CC0
+- [Weather data by Open-Meteo.com](https://open-meteo.com/), CC BY 4.0
+- Research sources are linked on each page
